@@ -7,6 +7,11 @@
 | S03 Corners | 2026-12-23 | done | | With tap to click on, corner taps also click. Blocking that takes an event tap, which we chose not to install. |
 | S02 Settings | 2026-12-23 | done | | |
 
+## Checked
+
+Unit and flow tests, the three real controls, and the running app's own panel
+driven through accessibility (open, settings, corners, back, pause, resume).
+
 ## Not judged yet: needs a hand on the trackpad
 
 Haptic strength, pointer hold, default speed and edge depth, palm mistakes.

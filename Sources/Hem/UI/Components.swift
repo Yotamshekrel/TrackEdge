@@ -49,10 +49,10 @@ struct ValueSlider: View {
             if direction == .right || direction == .up { nudge(1) }
             if direction == .left || direction == .down { nudge(-1) }
         }
-        .accessibilityElement()
-        .accessibilityLabel(title)
-        .accessibilityValue(valueText)
-        .accessibilityAdjustableAction { nudge($0 == .increment ? 1 : -1) }
+        .accessibilityRepresentation {
+            Slider(value: Binding(get: { value }, set: report), in: range, step: step) { Text(title) }
+                .accessibilityValue(valueText)
+        }
     }
 
     private func change(to share: Double) {
@@ -93,6 +93,8 @@ struct TileFace: View {
         .padding(Tokens.Space.small)
         .background(Tokens.Palette.tile, in: RoundedRectangle(cornerRadius: Tokens.Radius.tile))
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(detail)")
     }
 }
 

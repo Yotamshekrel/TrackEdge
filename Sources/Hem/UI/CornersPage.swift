@@ -39,7 +39,6 @@ struct CornersPage: View {
             CornerFace(corner: corner, action: action)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-        .accessibilityLabel("\(corner.label): \(action.label)")
     }
 }
 
@@ -60,6 +59,8 @@ private struct CornerFace: View {
         .frame(width: Self.width, alignment: .leading)
         .background(Tokens.Palette.track, in: RoundedRectangle(cornerRadius: Tokens.Radius.tile))
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(corner.label): \(action.label)")
     }
 
     private static let width = (Tokens.Size.cornerPad.width - Tokens.Space.medium * 3) / 2

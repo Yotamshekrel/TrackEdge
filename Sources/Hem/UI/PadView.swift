@@ -82,6 +82,11 @@ private struct EdgeStrip: View {
     private var canChange: Bool { level != nil && lockReason == nil }
     private var percent: String { !canChange ? "–" : "\(Int((shown * 100).rounded()))" }
 
+    private var spokenValue: String {
+        guard canChange else { return lockReason ?? "Not available on this Mac" }
+        return isMuted ? "Muted" : "\(percent) percent"
+    }
+
     var body: some View {
         GeometryReader { space in
             ZStack(alignment: isVertical ? .bottom : .leading) {
@@ -108,10 +113,11 @@ private struct EdgeStrip: View {
             if direction == .up || direction == .right { nudge(1) }
             if direction == .down || direction == .left { nudge(-1) }
         }
-        .accessibilityElement()
-        .accessibilityLabel(control.title)
-        .accessibilityValue(!canChange ? lockReason ?? "Not available on this Mac" : isMuted ? "Muted" : "\(percent) percent")
-        .accessibilityAdjustableAction { nudge($0 == .increment ? 1 : -1) }
+        .accessibilityRepresentation {
+            Slider(value: Binding(get: { shown }, set: onChange), in: 0...1, step: Self.step) { Text(control.title) }
+                .accessibilityValue(spokenValue)
+                .disabled(!canChange)
+        }
         .help(lockReason ?? (level == nil ? "\(control.title) can't be set on this Mac right now" : control.title))
     }
 
