@@ -7,6 +7,8 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private static let hasLaunchedKey = "hasLaunched"
     private static let refreshInterval = 1.0
+    /// The menu bar needs a moment to place a new icon before a panel can hang from it.
+    private static let firstOpenDelay = 0.6
 
     private let model = AppModel(system: SystemControls())
     private let touches = TouchSource()
@@ -101,6 +103,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func openOnFirstLaunch() {
         guard !UserDefaults.standard.bool(forKey: Self.hasLaunchedKey) else { return }
         UserDefaults.standard.set(true, forKey: Self.hasLaunchedKey)
-        DispatchQueue.main.async { [weak self] in self?.showPanel() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.firstOpenDelay) { [weak self] in self?.showPanel() }
     }
 }

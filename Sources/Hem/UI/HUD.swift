@@ -57,7 +57,16 @@ final class HUDPresenter {
         window.animator().alphaValue = 1
         window.alphaValue = 1
         window.orderFrontRegardless()
+        speak(message)
         scheduleHide()
+    }
+
+    /// The pill never takes focus, so VoiceOver has to be told about it.
+    private func speak(_ message: HUDMessage) {
+        guard NSWorkspace.shared.isVoiceOverEnabled else { return }
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+            .announcement: message.spoken, .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
     }
 
     private func scheduleHide() {

@@ -33,6 +33,9 @@ public struct GestureState: Equatable, Sendable {
 
     public init() { self.init(phase: .idle, lastTap: nil) }
 
+    /// Ignores the fingers that are down now and starts fresh once they lift.
+    public static let untilLift = GestureState(phase: .ignored, lastTap: nil)
+
     init(phase: Phase, lastTap: Tap?) {
         self.phase = phase
         self.lastTap = lastTap

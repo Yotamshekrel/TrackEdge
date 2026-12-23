@@ -22,6 +22,7 @@ final class TouchSource {
     /// Rules out Touch Bars, which report as very flat trackpads.
     private static let minimumAspect = 0.3
     private static let rescanDelay = 1.0
+    private static let releaseDelay = 2.0
 
     /// The C callback cannot capture anything, so it finds its way back through here.
     private static weak var current: TouchSource?
@@ -60,6 +61,11 @@ final class TouchSource {
             _ = Multitouch.stop?(pad.device)
         }
         pads = [:]
+        // A last frame may still be on its way on the framework's own thread,
+        // so the devices outlive the stop by a moment.
+        if let retired = deviceList {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.releaseDelay) { withExtendedLifetime(retired) {} }
+        }
         deviceList = nil
     }
 

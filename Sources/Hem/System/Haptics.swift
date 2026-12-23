@@ -8,9 +8,16 @@ final class Haptics {
 
     func tick(_ level: HapticLevel, on deviceID: UInt64?) {
         guard let pattern = Self.pattern(for: level) else { return }
-        if let deviceID, let actuator = actuator(for: deviceID), let actuate = Multitouch.actuate,
-           actuate(actuator, pattern, 0, 0, 0) == 0 { return }
+        if let deviceID, play(pattern, on: deviceID) { return }
         NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
+    }
+
+    private func play(_ pattern: Int32, on deviceID: UInt64) -> Bool {
+        guard let actuate = Multitouch.actuate else { return false }
+        if let actuator = actuator(for: deviceID), actuate(actuator, pattern, 0, 0, 0) == 0 { return true }
+        // A trackpad that went away and came back needs its motor opened again.
+        guard actuators.removeValue(forKey: deviceID) != nil, let reopened = actuator(for: deviceID) else { return false }
+        return actuate(reopened, pattern, 0, 0, 0) == 0
     }
 
     private static func pattern(for level: HapticLevel) -> Int32? {

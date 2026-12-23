@@ -31,6 +31,7 @@ struct MainPage: View {
             Button { model.set(\.isEnabled, !model.preferences.isEnabled) } label: { StatusPill(status: model.status) }
                 .buttonStyle(.plain)
                 .disabled(model.status == .noTrackpad)
+                .accessibilityLabel(model.preferences.isEnabled ? "Pause all edges" : "Start listening again")
                 .help(model.preferences.isEnabled ? "Pause all edges" : "Start listening again")
         }
     }

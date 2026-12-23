@@ -5,6 +5,8 @@ import HemCore
 @MainActor
 protocol SystemControlling {
     var isAccessAllowed: Bool { get }
+    /// macOS holds the keyboard light off while the room is bright.
+    var isKeyLightLocked: Bool { get }
     func requestAccess()
     /// 0...1, or nil when this Mac has no such control right now.
     func level(of control: Control) -> Double?
@@ -31,6 +33,7 @@ final class SystemControls: SystemControlling {
     private let actions = SystemActions()
 
     var isAccessAllowed: Bool { keys.isAllowed }
+    var isKeyLightLocked: Bool { keyboard.isLockedByBrightRoom }
     func requestAccess() { keys.requestAccess() }
 
     func level(of control: Control) -> Double? {

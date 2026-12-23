@@ -37,7 +37,9 @@ struct PadView: View {
 
     private func strip(_ control: Control, isVertical: Bool) -> some View {
         EdgeStrip(
-            control: control, level: model.levels[control], isMuted: control == .volume && model.isMuted, isVertical: isVertical
+            control: control, level: model.levels[control], isMuted: control == .volume && model.isMuted,
+            lockReason: control == .keyLight && model.isKeyLightLocked ? "macOS keeps the keyboard light off while the room is bright" : nil,
+            isVertical: isVertical
         ) { model.setLevel($0, of: control) }
     }
 
@@ -70,13 +72,15 @@ private struct EdgeStrip: View {
     let control: Control
     let level: Double?
     let isMuted: Bool
+    let lockReason: String?
     let isVertical: Bool
     let onChange: (Double) -> Void
 
     @FocusState private var isFocused: Bool
 
     private var shown: Double { isMuted ? 0 : (level ?? 0) }
-    private var percent: String { level == nil ? "–" : "\(Int((shown * 100).rounded()))" }
+    private var canChange: Bool { level != nil && lockReason == nil }
+    private var percent: String { !canChange ? "–" : "\(Int((shown * 100).rounded()))" }
 
     var body: some View {
         GeometryReader { space in
@@ -91,14 +95,14 @@ private struct EdgeStrip: View {
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
                 let share = isVertical ? 1 - drag.location.y / space.size.height : drag.location.x / space.size.width
-                if level != nil { onChange(share.clamped(to: 0...1)) }
+                if canChange { onChange(share.clamped(to: 0...1)) }
             })
         }
         .frame(width: isVertical ? Tokens.Size.strip : nil, height: isVertical ? nil : Tokens.Size.strip)
         .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.strip))
         .animation(Tokens.Timing.level, value: shown)
         .focusRing(isFocused, radius: Tokens.Radius.strip)
-        .focusable(level != nil)
+        .focusable(canChange)
         .focused($isFocused)
         .onMoveCommand { direction in
             if direction == .up || direction == .right { nudge(1) }
@@ -106,9 +110,9 @@ private struct EdgeStrip: View {
         }
         .accessibilityElement()
         .accessibilityLabel(control.title)
-        .accessibilityValue(level == nil ? "Not available on this Mac" : isMuted ? "Muted" : "\(percent) percent")
+        .accessibilityValue(!canChange ? lockReason ?? "Not available on this Mac" : isMuted ? "Muted" : "\(percent) percent")
         .accessibilityAdjustableAction { nudge($0 == .increment ? 1 : -1) }
-        .help(level == nil ? "\(control.title) can't be set on this Mac right now" : control.title)
+        .help(lockReason ?? (level == nil ? "\(control.title) can't be set on this Mac right now" : control.title))
     }
 
     @ViewBuilder private var labels: some View {
@@ -127,7 +131,7 @@ private struct EdgeStrip: View {
     private func isCovered(at share: Double) -> Bool { shown >= share }
 
     private func nudge(_ steps: Int) {
-        guard let level else { return }
+        guard canChange, let level else { return }
         onChange(Level.stepped(level, by: steps, size: Self.step))
     }
 }

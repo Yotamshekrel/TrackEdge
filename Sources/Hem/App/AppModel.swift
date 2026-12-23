@@ -11,6 +11,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var levels: [Control: Double] = [:]
     @Published private(set) var isMuted = false
     @Published private(set) var isAccessAllowed = false
+    @Published private(set) var isKeyLightLocked = false
     @Published private(set) var opensAtLogin = false
     @Published private(set) var loginProblem: String?
     @Published private(set) var saveProblem: String?
@@ -63,6 +64,7 @@ final class AppModel: ObservableObject {
         levels = Dictionary(uniqueKeysWithValues: measured)
         isMuted = system.isMuted() ?? false
         isAccessAllowed = system.isAccessAllowed
+        isKeyLightLocked = system.isKeyLightLocked
         opensAtLogin = SMAppService.mainApp.status == .enabled
     }
 
@@ -70,9 +72,18 @@ final class AppModel: ObservableObject {
     @discardableResult
     func setLevel(_ level: Double, of control: Control) -> Bool {
         guard system.setLevel(level, of: control) else { return false }
-        if control == .volume, isMuted, level > 0, system.setMuted(false) { isMuted = false }
+        if control == .volume {
+            // Asked fresh, because the mute key works without telling Hem.
+            let isStillMuted = system.isMuted() == true && !(level > 0 && system.setMuted(false))
+            if isMuted != isStillMuted { isMuted = isStillMuted }
+        }
         levels = levels.merging([control: level]) { _, new in new }
         return true
+    }
+
+    /// Says why a control did not move, so a slide never looks dead.
+    func explainUnavailable(_ control: Control) {
+        announce(control == .keyLight && system.isKeyLightLocked ? .roomTooBright : .unavailable(control))
     }
 
     func toggleMute() {
@@ -114,7 +125,9 @@ final class AppModel: ObservableObject {
     func setOpensAtLogin(_ isOn: Bool) {
         do {
             try isOn ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
-            loginProblem = nil
+            let needsApproval = isOn && SMAppService.mainApp.status == .requiresApproval
+            loginProblem = needsApproval ? "Switch Hem on under Login Items to finish." : nil
+            if needsApproval { SMAppService.openSystemSettingsLoginItems() }
         } catch {
             NSLog("Hem: login item change failed. %@", error.localizedDescription)
             loginProblem = "macOS refused. Move Hem to Applications and try again."

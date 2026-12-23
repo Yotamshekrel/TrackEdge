@@ -52,6 +52,7 @@ enum Snapshots {
             ("S04-muted", true, hud(.muted)),
             ("S04-seek", true, hud(.seeking(steps: 3))),
             ("S04-unavailable", true, hud(.unavailable(.keyLight))),
+            ("S04-too-bright", true, hud(.roomTooBright)),
         ]
     }
 
@@ -88,6 +89,7 @@ enum Snapshots {
 private struct StillSystem: SystemControlling {
     let levels: [Control: Double]
     let isAccessAllowed: Bool
+    let isKeyLightLocked = false
 
     func requestAccess() {}
     func level(of control: Control) -> Double? { levels[control] }

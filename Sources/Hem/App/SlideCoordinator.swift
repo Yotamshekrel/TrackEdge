@@ -1,5 +1,6 @@
 import AppKit
 import HemCore
+import OSLog
 
 /// Joins touches to actions: runs the gesture engine and carries out what it reports.
 @MainActor
@@ -20,20 +21,25 @@ final class SlideCoordinator {
     private static let silenceLimit = 0.5
     private static let watchdogInterval = 0.25
 
+    /// Follow along with: log stream --info --predicate 'subsystem == "app.hem.Hem"'
+    private static let log = Logger(subsystem: "app.hem.Hem", category: "gestures")
+
     private let model: AppModel
     private let pointer = PointerHold()
     private var states: [UInt64: GestureState] = [:]
     private var slide: ActiveSlide?
     private var touchDownPointer: CGPoint?
-    private var lastFrame = Date.distantPast
+    /// Uptime of the last frame from the trackpad being slid.
+    private var lastFrame = 0.0
     private var watchdog: Timer?
 
     init(model: AppModel) { self.model = model }
 
     func receive(_ raw: DeviceFrame) {
-        lastFrame = Date()
-        // A slide on one trackpad is not disturbed by touches on another.
-        if let slide, slide.deviceID != raw.deviceID { return }
+        // A slide on one trackpad is not disturbed by touches on another,
+        // though the other pad's state still has to follow its fingers.
+        let isBystander = slide.map { $0.deviceID != raw.deviceID } ?? false
+        if !isBystander { lastFrame = ProcessInfo.processInfo.systemUptime }
 
         let state = states[raw.deviceID] ?? GestureState()
         let flags = CGEventSource.flagsState(.combinedSessionState)
@@ -42,9 +48,13 @@ final class SlideCoordinator {
             isMouseDown: CGEventSource.buttonState(.combinedSessionState, button: .left),
             isHoldKeyDown: Self.isHeld(model.preferences.holdKey, flags)
         )
-        if state.isWaiting { touchDownPointer = PointerHold.pointer }
+        if !isBystander, state.isWaiting { touchDownPointer = PointerHold.pointer }
 
         let step = GestureEngine.advance(state, with: frame, config: GestureConfig(preferences: model.preferences))
+        if isBystander {
+            states[raw.deviceID] = step.state.slidingEdge == nil ? step.state : .untilLift
+            return
+        }
         states[raw.deviceID] = step.state
         if slide != nil { pointer.refresh() }
         for event in step.events { handle(event, deviceID: raw.deviceID, isFine: flags.contains([.maskShift, .maskAlternate])) }
@@ -66,13 +76,19 @@ final class SlideCoordinator {
 
     private func handle(_ event: GestureEvent, deviceID: UInt64, isFine: Bool) {
         switch event {
-        case let .slideBegan(edge): beginSlide(edge, deviceID)
+        case let .slideBegan(edge):
+            Self.log.info("slide began: \(edge.rawValue, privacy: .public)")
+            beginSlide(edge, deviceID)
         case let .slideMoved(_, delta): moveSlide(delta, isFine: isFine)
-        case .slideEnded: endSlide()
+        case .slideEnded:
+            Self.log.info("slide ended")
+            endSlide()
         case let .doubleTap(.corner(corner)):
+            Self.log.info("double tap: \(corner.rawValue, privacy: .public)")
             model.system.tick(model.preferences.haptics, on: deviceID)
             model.perform(model.preferences.action(for: corner))
         case .doubleTap(.bottomEdge):
+            Self.log.info("double tap: bottom edge")
             model.system.tick(model.preferences.haptics, on: deviceID)
             model.press(.playPause)
         }
@@ -106,10 +122,10 @@ final class SlideCoordinator {
     }
 
     private func adjust(_ control: Control, _ steps: Int, _ size: Double, in slide: ActiveSlide) {
-        guard let level = slide.level else { return model.announce(.unavailable(control)) }
+        guard let level = slide.level else { return model.explainUnavailable(control) }
         let target = Level.stepped(level, by: steps, size: size)
-        if target != level || (control == .volume && model.isMuted) {
-            guard model.setLevel(target, of: control) else { return model.announce(.unavailable(control)) }
+        if target != level || (control == .volume && model.system.isMuted() == true) {
+            guard model.setLevel(target, of: control) else { return model.explainUnavailable(control) }
             model.system.tick(model.preferences.haptics, on: slide.deviceID)
         }
         self.slide = slide.with(level: target)
@@ -137,7 +153,7 @@ final class SlideCoordinator {
         watchdog?.invalidate()
         let timer = Timer(timeInterval: Self.watchdogInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, Date().timeIntervalSince(self.lastFrame) > Self.silenceLimit else { return }
+                guard let self, ProcessInfo.processInfo.systemUptime - self.lastFrame > Self.silenceLimit else { return }
                 self.cancel()
             }
         }
