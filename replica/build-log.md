@@ -15,3 +15,4 @@ driven through accessibility (open, settings, corners, back, pause, resume).
 ## Not judged yet: needs a hand on the trackpad
 
 Haptic strength, pointer hold, default speed and edge depth, palm mistakes.
+- 2026-12-23 renamed from the working name to TrackEdge, version 1.0.0, new icon (four edge bars).

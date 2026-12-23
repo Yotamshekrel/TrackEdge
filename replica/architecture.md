@@ -8,12 +8,12 @@
 
 ## Two targets
 
-- `HemCore`: pure value types. Touch frames in, gesture events out. No AppKit, fully unit tested.
-- `Hem`: the app. Reads touches, applies levels, draws UI.
+- `TrackEdgeCore`: pure value types. Touch frames in, gesture events out. No AppKit, fully unit tested.
+- `TrackEdge`: the app. Reads touches, applies levels, draws UI.
 
 ```
 trackpad → TouchSource → GestureEngine → SlideSession → SystemControls → HUD + haptic
-                          (HemCore)       (HemCore)
+                          (TrackEdgeCore)       (TrackEdgeCore)
 ```
 
 ## Decisions

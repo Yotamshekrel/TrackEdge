@@ -12,17 +12,26 @@ func draw(_ pixels: Int) throws -> Data {
     ) else { throw CocoaError(.fileWriteUnknown) }
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
 
-    let cloth = NSRect(x: 0, y: 0, width: size, height: size).insetBy(dx: size * 0.1, dy: size * 0.1)
+    let pad = NSRect(x: 0, y: 0, width: size, height: size).insetBy(dx: size * 0.1, dy: size * 0.1)
     NSColor(srgbRed: 0.106, green: 0.114, blue: 0.173, alpha: 1).setFill()
-    NSBezierPath(roundedRect: cloth, xRadius: size * 0.18, yRadius: size * 0.18).fill()
+    NSBezierPath(roundedRect: pad, xRadius: size * 0.18, yRadius: size * 0.18).fill()
 
-    let seam = cloth.insetBy(dx: size * 0.12, dy: size * 0.12)
-    let stitches = NSBezierPath(roundedRect: seam, xRadius: size * 0.09, yRadius: size * 0.09)
-    stitches.lineWidth = size * 0.045
-    stitches.lineCapStyle = .round
-    stitches.setLineDash([size * 0.085, size * 0.085], count: 2, phase: 0)
+    // One bar along each edge of the pad: the four sliders.
+    let inner = pad.insetBy(dx: size * 0.11, dy: size * 0.11)
+    let gap = size * 0.12
+    let bars = NSBezierPath()
+    for x in [inner.minX, inner.maxX] {
+        bars.move(to: NSPoint(x: x, y: inner.minY + gap))
+        bars.line(to: NSPoint(x: x, y: inner.maxY - gap))
+    }
+    for y in [inner.minY, inner.maxY] {
+        bars.move(to: NSPoint(x: inner.minX + gap, y: y))
+        bars.line(to: NSPoint(x: inner.maxX - gap, y: y))
+    }
+    bars.lineWidth = size * 0.06
+    bars.lineCapStyle = .round
     NSColor(srgbRed: 0.561, green: 0.651, blue: 1, alpha: 1).setStroke()
-    stitches.stroke()
+    bars.stroke()
 
     guard let data = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
     return data

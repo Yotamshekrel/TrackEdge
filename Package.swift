@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "Hem",
+    name: "TrackEdge",
     platforms: [.macOS(.v13)],
     targets: [
-        .target(name: "HemCore"),
-        .executableTarget(name: "Hem", dependencies: ["HemCore"]),
-        .testTarget(name: "HemCoreTests", dependencies: ["HemCore"]),
-        .testTarget(name: "HemTests", dependencies: ["Hem", "HemCore"]),
+        .target(name: "TrackEdgeCore"),
+        .executableTarget(name: "TrackEdge", dependencies: ["TrackEdgeCore"]),
+        .testTarget(name: "TrackEdgeCoreTests", dependencies: ["TrackEdgeCore"]),
+        .testTarget(name: "TrackEdgeTests", dependencies: ["TrackEdge", "TrackEdgeCore"]),
     ]
 )
