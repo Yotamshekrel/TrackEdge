@@ -43,6 +43,9 @@ public struct GestureState: Equatable, Sendable {
         if case let .sliding(edge, _) = phase { return edge }
         return nil
     }
+
+    /// No finger is down, though a first tap may be remembered.
+    public var isWaiting: Bool { phase == .idle }
 }
 
 /// Turns touch frames into gestures. A pure function of state and input.
