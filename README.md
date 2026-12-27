@@ -1,38 +1,82 @@
 # TrackEdge
 
-A macOS menu bar app that turns the edges of the trackpad into controls.
+אפליקציית תפריט ל-Mac שהופכת את **קצוות הטרקפד** לכפתורים.
 
-| edge | does |
+| מה להחליק | מה קורה |
 | --- | --- |
-| right | volume |
-| left | screen brightness |
-| top | keyboard light |
-| bottom | change track, or scrub the front video |
-| double-tap a corner | an action you choose; top right mutes |
+| קצה ימין ↕️ | עוצמת קול |
+| קצה שמאל ↕️ | בהירות מסך |
+| קצה עליון ↔️ | תאורת מקלדת |
+| קצה תחתון ↔️ | החלפת שיר (או הפעלה/הרצה של וידאו) |
+| לחיצה כפולה בפינה | פעולה שאתה בוחר (ברירת מחדל: השתקה בפינה הימנית-עליונה) |
 
-Hold ⇧⌥ while sliding for quarter steps.
+💡 החזקת `⇧ Shift` + `⌥ Option` בזמן החלקה = שלבים עדינים יותר.
 
-## Build
+---
 
-```bash
-scripts/build-app.sh
-```
+## התקנה (לוקח כ-5 דקות)
 
-This writes `dist/TrackEdge.app` (macOS 13 or later). An ad-hoc signature changes on
-every build, so macOS forgets the Accessibility grant. Set `SIGN_IDENTITY` to a
-certificate name to keep it.
-
-## Test
+### מה צריך
+- Mac עם **macOS 13 ומעלה**
+- **Xcode Command Line Tools** (אם אין לכם, הפקודה הבאה מתקינה אותם):
 
 ```bash
-swift test
+xcode-select --install
 ```
 
-`TRACKEDGE_HARDWARE=1 swift test` also nudges this Mac's real volume, brightness and
-keyboard light, then puts them back.
+### שלב 1: להוריד את הקוד
+- ב-GitHub לחצו על **Code ← Download ZIP** ופתחו את הקובץ.
+- או: `git clone <כתובת הריפו>`
 
-## Good to know
+### שלב 2: לבנות את האפליקציה
+פתחו **Terminal**, היכנסו לתיקיית הפרויקט והריצו:
 
-- Only media keys need Accessibility access. Volume, brightness and corners do not.
-- It uses private system frameworks, so it cannot be sold in the Mac App Store.
-- Follow what it recognises: `log stream --info --predicate 'subsystem == "app.trackedge.TrackEdge"'`
+```bash
+cd TrackEdge
+zsh scripts/build-app.sh
+```
+
+אחרי כמה דקות תופיע השורה `Built dist/TrackEdge.app`. ✅
+
+### שלב 3: להעביר ל-Applications ולהפעיל
+
+```bash
+mv dist/TrackEdge.app /Applications/
+open /Applications/TrackEdge.app
+```
+
+האייקון יופיע בסרגל התפריט העליון (ליד השעון).
+
+### שלב 4: לאשר הרשאת נגישות (חשוב!)
+בלי זה **החלפת שירים לא תעבוד**. עוצמה, בהירות ופינות עובדים בלי הרשאה.
+
+1. **System Settings ← Privacy & Security ← Accessibility**
+2. לחצו **+** ובחרו את `TrackEdge` מתוך Applications
+3. הדליקו את המתג
+
+> 💡 אם הוא כבר ברשימה ולא עובד: מחקו אותו עם `−` והוסיפו מחדש.
+
+---
+
+## אם macOS חוסם את ההפעלה
+אפליקציה שנבנתה אצלכם בדרך כלל נפתחת בלי בעיה. אם בכל זאת מופיעה אזהרה:
+- לחיצה ימנית על האפליקציה ← **Open** ← **Open**
+
+---
+
+## הסרה
+1. יציאה מהאפליקציה (תפריט העליון ← Quit)
+2. מחיקה מ-Applications
+3. הסרה מרשימת הנגישות (`−`)
+
+---
+
+## הערות
+- האפליקציה משתמשת בממשקים פרטיים של macOS, לכן היא **לא תעלה ל-App Store**.
+- לראות מה היא מזהה בזמן אמת:
+  ```bash
+  log stream --info --predicate 'subsystem == "app.trackedge.TrackEdge"'
+  ```
+- להרצת הבדיקות: `swift test`
+
+נהנים! 🎛️
